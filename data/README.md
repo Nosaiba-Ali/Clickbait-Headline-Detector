@@ -3,7 +3,7 @@
 This folder contains the datasets used for fine-tuning our multilingual clickbait detection models.
 
 ## 1. English Dataset
-- **Status:** Available in this folder (`clickbait_data.csv`).
+- **Local File:** `clickbait_data.csv` (Uploaded)
 - **Source:** ([Kaggle](https://www.kaggle.com/datasets/amananandrai/clickbait-dataset)).
 
 ## 2. Arabic Dataset (SANAD + Translated Data)

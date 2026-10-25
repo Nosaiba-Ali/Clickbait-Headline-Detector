@@ -26,7 +26,7 @@ An AI-powered system designed to detect and highlight clickbait news headlines i
 
 ---
 
-##  Tech Stack & Tools
+##  **Tech Stack & Tools**
 
 - **Machine Learning / NLP:** Python, Hugging Face Transformers, PyTorch, AraBERT, RoBERTa, Pandas, Google Colab.
 - **Backend:** C#, ASP.NET Core Web API.
@@ -35,8 +35,16 @@ An AI-powered system designed to detect and highlight clickbait news headlines i
 
 ---
 
-##  Team & Roles Breakdown
+##  **Team & Roles Breakdown**
 
 - **Data & Machine Learning:** Dataset collection, preprocessing, and model fine-tuning.
 - **Backend Developer:** ASP.NET Core Web API & Language Router implementation.
 - **Frontend / Extension Developer:** Chrome Extension DOM manipulation & User Dashboard.
+
+  ---
+  
+## **Project Proposal:**
+1. In English:
+   [Click here to view the full Proposal Document](https://drive.google.com/file/d/1afhgF_CT_0Q4tWs9HTZvfqNrrn_oAQGO/view?usp=drive_link)
+2. In Arabic:
+   [Click here to view the full Proposal Document](https://drive.google.com/file/d/16NG3haGtLiKEPGvg7jO2AiGEZS-E825E/view?usp=sharing)

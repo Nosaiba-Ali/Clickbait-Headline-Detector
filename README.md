@@ -43,7 +43,7 @@ An AI-powered system designed to detect and highlight clickbait news headlines i
 
   ---
   
-## **Project Proposal:**
+## **Project Proposal**
 1. In English:
    [Click here to view the full Proposal Document](https://drive.google.com/file/d/1afhgF_CT_0Q4tWs9HTZvfqNrrn_oAQGO/view?usp=drive_link)
 2. In Arabic:

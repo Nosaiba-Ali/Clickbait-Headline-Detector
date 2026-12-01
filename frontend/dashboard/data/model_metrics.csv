@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1_score
+Linear SVM,97.41,97.55,97.25,97.40
+Multinomial Naive Bayes,96.89,96.92,96.85,96.88
+Logistic Regression,96.77,97.10,96.41,96.75
+Random Forest Classifier,95.94,96.20,95.65,95.92

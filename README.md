@@ -1,186 +1,105 @@
-# Clickbait-Headline-Detector
+﻿# Clickbait-Headline-Detector
 
-An AI-powered system that detects clickbait news headlines in **English** using
-a TF-IDF + Linear SVM machine-learning pipeline, a **C# ASP.NET Core backend**, and a
-**React web frontend**. A Streamlit analytics dashboard visualizes the model.
+An AI-powered system that detects clickbait news headlines in **English** using a TF-IDF + Linear SVM machine-learning pipeline, a **C# ASP.NET Core** backend, and a **React (Vite + TypeScript)** frontend.
 
----
+## What it does
 
-## Project Architecture & Workflow
+- Classifies a headline as **Clickbait** or **Non-Clickbait**.
+- Returns a model score/confidence and top influential terms (explainability).
+- Supports batch CSV analysis, prediction history, dashboard statistics, and model info.
+- Frontend includes **dark / light mode** (no Arabic toggle; English UI).
+
+## Architecture
 
 ```
-Browser (React frontend)
-   │  POST /predict  {"headline": "..."}
+React frontend (frontend/, Vite)
+   │  /api/*  (Vite proxy -> backend in dev)
    ▼
 C# ASP.NET Core backend (backend/)
-   │  TF-IDF vectorization + Linear SVM prediction (from exported model JSON)
+   │  TF-IDF vectorization + Linear SVM inference (in .NET)
    ▼
 models/model_export.json  (exported from models/clickbait_best_model.joblib)
 ```
 
-1. **AI / Data layer** (`data/`, `models/`):
-   - English dataset: `data/clickbait_data.csv` (32,000 annotated headlines).
-   - Training notebook: `models/clickbait_ml_baseline.ipynb`
-     (cleaning → TF-IDF unigrams+bigrams → 4 classifiers → Linear SVM selected).
-   - Saved artifact: `models/clickbait_best_model.joblib`.
-   - Exported for .NET: `models/model_export.json` (same model parameters).
-2. **Backend API** (`backend/`, C# ASP.NET Core):
-   - ASP.NET Core minimal API on `http://localhost:8000`.
-   - `/predict` endpoint with input validation, CORS, a language router
-     (Arabic-dominant text is rejected because this build serves the English
-     model), and per-headline keyword attribution (XAI).
-   - Health check at `http://localhost:8000/health`.
-3. **Frontend** (`frontend/user_frontend/`):
-   - React + Vite app on `http://localhost:5173` — paste a headline, get the
-     Clickbait / Non-Clickbait result with the strongest keyword signals.
-4. **Dashboard** (`frontend/dashboard/`):
-   - Streamlit analytics dashboard (metrics, dataset explorer, feature
-     insights, model details) on `http://localhost:8501`.
-5. **Chrome Extension** (`extension/`): planned component (DOM scraping of
-   news pages); placeholder folder in this build.
+## Project structure
 
----
+- `backend/` - C# ASP.NET Core API (model inference, history SQLite DB, batch CSV, stats).
+- `frontend/` - React + TypeScript + Tailwind dashboard UI.
+- `models/`
+  - `clickbait_best_model.joblib` - original trained scikit-learn model artifact.
+  - `model_export.json` - exported model parameters used by the .NET backend.
+  - `clickbait_ml_baseline.ipynb` - training/evaluation notebook.
+- `data/clickbait_data.csv` - English dataset (32,000 labeled headlines).
+- `extension/` - placeholder.
+- `start_all_windows.bat` / `start_all_mac_linux.sh` - launch backend + frontend.
 
-## Tech Stack
+## Run (recommended)
 
-- **Machine Learning:** Python, scikit-learn (TF-IDF + LinearSVC), joblib.
-- **Backend:** C#, ASP.NET Core minimal API (.NET 10).
-- **Frontend:** React 18, Vite, plain CSS.
-- **Dashboard:** Streamlit, Plotly, Pandas.
+### Prerequisites
+- **.NET SDK 10+** (backend)
+- **Node.js 18+** (frontend)
 
----
+### Windows
+```bat
+start_all_windows.bat
+```
+This starts:
+- Backend: `http://localhost:8000` (health: `/health` or `/api/health`)
+- Frontend: `http://localhost:5173`
 
-## Quick Start — run the whole project
-
-Requirements: **.NET SDK 10+** (backend), **Node.js 18+** (frontend), and **Python 3.10+** (dashboard, optional).
-
-### Option A — one launcher script
-
-**Windows:** double-click `start_all_windows.bat`.
-
-**macOS / Linux:**
-
+### macOS / Linux
 ```bash
 ./start_all_mac_linux.sh
 ```
 
-### Option B — run each part in its own terminal
+## Run manually
 
-**1. Backend API** (port `8000`):
-
-```bat
+### Backend
+```bash
 cd backend
-start_windows.bat
+dotnet restore
+dotnet run
 ```
+(or `backend/start_windows.bat`)
 
-(macOS/Linux: `cd backend && ./start_mac_linux.sh`)
-
-**2. Frontend** (port `5173`):
-
-```bat
-cd frontend\user_frontend
-npm install        (first time only)
+### Frontend
+```bash
+cd frontend
+npm install
 npm run dev
 ```
+(or `frontend/start_windows.bat`)
 
-**3. Dashboard** (port `8501`, optional):
+> The frontend calls `/api/...` and Vite proxies it to `http://127.0.0.1:8000` during development (see `frontend/vite.config.ts`).
 
-```bat
-cd frontend\dashboard
-start_windows.bat
-```
+## API (main)
 
-(macOS/Linux: `cd frontend/dashboard && ./start_mac_linux.sh`)
+- `GET /api/health` - health/model status
+- `POST /api/predict` - predict one headline
+  ```json
+  { "headline": "You won't believe what happened next!", "save": true }
+  ```
+- `POST /api/batch/inspect` - inspect uploaded CSV columns/preview
+- `POST /api/predict/batch/upload` - batch prediction from CSV
+- `GET /api/history?page=1&page_size=10&sort=created_at&order=desc`
+- `DELETE /api/history/{id}` / `DELETE /api/history?confirm=true`
+- `GET /api/statistics`
+- `GET /api/model-info`
 
-Then open **http://localhost:5173** in the browser and analyze a headline.
+Legacy endpoint (still supported): `POST /predict`.
 
-> First runs take a few minutes because each part creates its own virtual
-> environment / installs dependencies.
+## Backend configuration
 
----
+`backend/.env` (see `backend/.env.example`):
 
-## API contract (backend ↔ frontend)
+- `MODEL_PATH` - path to `model_export.json` (default `../models/model_export.json`)
+- `DB_PATH` - SQLite DB path for history (default `./app.db`)
+- `HOST` / `PORT` - server bind (default `0.0.0.0:8000`)
+- `CORS_ORIGINS` - CORS origins (`*` default)
+- `XAI_TOP_N` - number of top terms returned
 
-```http
-POST http://localhost:8000/predict
-Content-Type: application/json
+## Notes
 
-{ "headline": "You won't believe what happened next!" }
-```
+- The deployed classifier is the **English** Linear SVM model (TF-IDF 1-2 ngrams). Arabic headlines are not supported by this model.
+- The .NET backend reproduces the original model's TF-IDF + Linear SVM inference using the exported JSON parameters (no Python runtime required for serving).
 
-```json
-{
-  "prediction": 1,
-  "label": "Clickbait",
-  "model": "Linear SVM",
-  "confidence": 83.48,
-  "keywords": [
-    { "word": "you",  "impact": "clickbait", "weight": 0.371234 },
-    { "word": "what", "impact": "clickbait", "weight": 0.298112 }
-  ],
-  "headline": "You won't believe what happened next!",
-  "language": "en"
-}
-```
-
-Full details (validation, errors, configuration) are in
-[`backend/README.md`](backend/README.md).
-
----
-
-## Project structure
-
-```text
-Clickbait-Headline-Detector-main/
-├── backend/                    # C# ASP.NET Core backend
-│   ├── Program.cs              # API app, routes, CORS, validation
-│   ├── Services/ModelService.cs# model loading + prediction + XAI keywords
-│   ├── Models/ApiModels.cs     # request/response models
-│   ├── ClickbaitBackend.csproj
-│   ├── .env.example            # optional configuration
-│   ├── start_windows.bat / start_mac_linux.sh
-│   └── README.md
-├── models/                     # AI artifacts
-│   ├── clickbait_best_model.joblib
-│   ├── model_export.json       # exported model for .NET backend
-│   └── clickbait_ml_baseline.ipynb
-├── data/
-│   └── clickbait_data.csv      # 32,000 annotated headlines
-├── frontend/
-│   ├── user_frontend/          # React + Vite end-user app (port 5173)
-│   └── dashboard/              # Streamlit analytics dashboard (port 8501)
-├── extension/                  # Chrome extension (placeholder)
-├── start_all_windows.bat       # runs backend + dashboard + frontend
-├── start_all_mac_linux.sh
-└── README.md
-```
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| Frontend: *"Could not reach the backend"* | Start the backend first and keep it running on port `8000`. Check `frontend/user_frontend/.env` (`VITE_API_BASE_URL`). |
-| Backend `/health` says `degraded` | The exported model was not found. It must be at `models/model_export.json` (default) or set `MODEL_PATH` in `backend/.env`. |
-| Port `8000` already in use | Stop the other process, or change `PORT` in `backend/.env` **and** update `VITE_API_BASE_URL` in the frontend `.env`. |
-| `dotnet` not found | Install .NET SDK 10+ from https://dotnet.microsoft.com/download and reopen the terminal. |
-| Dashboard shows "Model not connected" | Start the C# backend and make sure `Backend API URL` in the dashboard sidebar points to `http://localhost:8000`. |
-| Browser CORS error | Set `CORS_ORIGINS=http://localhost:5173` in `backend/.env` and restart the backend. |
-
----
-
-## Team & Roles Breakdown
-
-- **Data & Machine Learning:** Dataset collection, preprocessing, and model training.
-- **Backend Developer:** C# ASP.NET Core API, model serving, language router, XAI keywords.
-- **Frontend / Extension Developer:** React web app, Chrome Extension DOM scanning, Streamlit dashboard.
-
----
-
-## Project Proposal
-
-1. In English:
-   [Click here to view the full Proposal Document](https://drive.google.com/file/d/1dyZzSDo9d9h30vaCN01Q86fNtixmP9fk/view?usp=sharing)
-2. In Arabic:
-   [Click here to view the full Proposal Document](https://drive.google.com/file/d/1qN82Lmbo7vf43EExV8SLq8_1NPRGRBzw/view?usp=drive_link)

@@ -1,52 +1,43 @@
-﻿# Clickbait Headline Detector — Backend (ASP.NET Core)
+﻿# Clickbait API (C# / ASP.NET Core)
 
-C# / ASP.NET Core minimal API that serves the trained **TF-IDF + Linear SVM** clickbait model to the frontend and dashboard.
+ASP.NET Core minimal API that serves the exported clickbait model and provides the endpoints used by the React frontend.
 
-It preserves the same API contract used by the React frontend: `/health` and `/predict`.
+## Endpoints
 
-## How it works
-
-The original training artifact is `models/clickbait_best_model.joblib` (scikit-learn).  
-To run the backend in pure .NET, we export the trained model parameters to `models/model_export.json` and load that in C#.
-
-The C# `ModelService` reproduces the same preprocessing and TF-IDF+LinearSVC inference:
-- clean URL/whitespace, lowercase tokenization (`\b\w\w+\b`)
-- uni/bigram TF-IDF with `sublinear_tf`, IDF, L2 norm
-- linear decision = intercept + coef·x
-- sigmoid(confidence) for display, same as previous backend
+- `GET /` - service info
+- `GET /health` and `GET /api/health` - health + model load status
+- `POST /predict` - legacy prediction endpoint
+- `POST /api/predict` - predict a headline (optionally save to history)
+- `POST /api/batch/inspect` - inspect a CSV upload (columns/preview)
+- `POST /api/predict/batch/upload` - batch predict a CSV file
+- `GET /api/history` - paginated prediction history
+- `DELETE /api/history/{id}` - delete one history item
+- `DELETE /api/history?confirm=true` - clear history
+- `GET /api/statistics` - dashboard statistics
+- `GET /api/model-info` - model/dataset/metrics metadata
 
 ## Run
 
-Requirements: **.NET SDK 10+** (or compatible installed SDK).
-
-### Windows
-
-```bat
-cd backend
-start_windows.bat
-```
-
-### Manual
-
 ```bash
-cd backend
-dotnet run --project ClickbaitBackend.csproj
+dotnet restore
+dotnet run
 ```
 
-API: `http://localhost:8000`  
-Health: `http://localhost:8000/health`
+Windows helper: `start_windows.bat`
 
-## Configuration (`.env`)
+The API listens on `http://localhost:8000` by default.
 
-| Variable | Default | Description |
-|---|---|---|
-| `MODEL_PATH` | `../models/model_export.json` | Exported model JSON |
-| `XAI_TOP_N` | `3` | Number of keyword signals |
-| `CORS_ORIGINS` | `*` | Allowed origins |
-| `HOST` / `PORT` | `0.0.0.0` / `8000` | Bind address |
+## Configuration
 
-## API
+Copy `.env.example` values into a `.env` file in this folder (or set environment variables):
 
-`POST /predict` body: `{ "headline": "..." }`
+- `MODEL_PATH` - path to `model_export.json` (default: `../models/model_export.json`)
+- `DB_PATH` - SQLite history DB path (default: `./app.db`)
+- `HOST` - bind host (default: `0.0.0.0`)
+- `PORT` - bind port (default: `8000`)
+- `CORS_ORIGINS` - comma-separated origins or `*` (default: `*`)
+- `XAI_TOP_N` - number of top terms returned (default: `5`)
 
-Response includes `prediction`, `label`, `model`, `confidence`, `keywords`, `headline`, `language` — same shape as the previous FastAPI backend.
+## Model
+
+The backend loads `models/model_export.json` (exported from the original `models/clickbait_best_model.joblib`) and reproduces the same TF-IDF + Linear SVM inference in .NET.

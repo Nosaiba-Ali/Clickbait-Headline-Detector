@@ -25,6 +25,8 @@ public class ModelService
         Load();
     }
 
+    public ModelBundle? Bundle => _bundle;
+
     public static string CleanHeadline(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
@@ -72,40 +74,45 @@ public class ModelService
         }
     }
 
-    public PredictResponse Predict(string headline, int topN = 3)
+    public PredictionResult Predict(string headline, int topN = 5, long? id = null, string? createdAt = null)
     {
         if (!IsLoaded || _bundle == null) throw new InvalidOperationException(Error ?? "Model is not loaded.");
 
         var cleaned = CleanHeadline(headline);
-        var tf = Vectorize(cleaned, out var presentIndices);
-        if (presentIndices.Count == 0)
-        {
-            // Still run decision with zero vector; intercept decides.
-        }
+        var tfidf = Vectorize(cleaned, out var presentIndices);
 
-        // Linear decision: intercept + sum(coef_i * x_i)
         double decision = _bundle.Intercept;
         foreach (var idx in presentIndices)
         {
-            decision += _bundle.Coef[idx] * tf[idx];
+            decision += _bundle.Coef[idx] * tfidf[idx];
         }
 
         int prediction = decision >= 0 ? 1 : 0;
-        // Match sklearn classes if present [0,1]
-        if (_bundle.Classes.Count == 2)
-        {
-            prediction = decision >= 0 ? _bundle.Classes[1] : _bundle.Classes[0];
-            // normalize to 0/1 if classes are 0/1
-            if (_bundle.Classes.Contains(0) && _bundle.Classes.Contains(1))
-                prediction = decision >= 0 ? 1 : 0;
-        }
+        if (_bundle.Classes.Count == 2 && _bundle.Classes.Contains(0) && _bundle.Classes.Contains(1))
+            prediction = decision >= 0 ? 1 : 0;
 
         string label = prediction == 1 ? "Clickbait" : "Non-Clickbait";
         double probClickbait = 1.0 / (1.0 + Math.Exp(-decision));
-        double confidence = Math.Round((prediction == 1 ? probClickbait : 1.0 - probClickbait) * 100.0, 2);
+        double confidence = Math.Round((prediction == 1 ? probClickbait : 1.0 - probClickbait) * 100.0, 4);
+        double score = Math.Round(decision, 6);
 
-        var keywords = Explain(tf, presentIndices, prediction, topN);
-        return new PredictResponse(prediction, label, ModelName ?? "Linear SVM", confidence, keywords, cleaned, "en");
+        var topTerms = Explain(tfidf, presentIndices, prediction, topN)
+            .Select(k => new TermWeight(k.Word, k.Weight ?? 0)).ToList();
+        var keywords = topTerms.Select(k => new KeywordAttribution(k.Term, prediction == 1 ? "clickbait" : "non-clickbait", k.Weight)).ToList();
+
+        return new PredictionResult(
+            Id: id,
+            Headline: cleaned,
+            Prediction: prediction,
+            Label: label,
+            Score: score,
+            Confidence: confidence,
+            TopTerms: topTerms,
+            ModelName: ModelName ?? "Linear SVM",
+            CreatedAt: createdAt ?? DateTime.UtcNow.ToString("o"),
+            Keywords: keywords,
+            Language: "en"
+        );
     }
 
     private Dictionary<int, double> Vectorize(string cleaned, out List<int> presentIndices)
@@ -181,5 +188,14 @@ public class ModelService
         }
 
         return selected.Select(s => new KeywordAttribution(s.word, impact, Math.Round(s.score, 6))).ToList();
+    }
+
+    public (List<TermWeight> clickbait, List<TermWeight> nonClickbait) TopGlobalFeatures(int n = 20)
+    {
+        if (_bundle == null || _indexToTerm == null) return (new(), new());
+        var pairs = _indexToTerm.Select(kv => new { term = kv.Value, weight = kv.Key < _bundle.Coef.Count ? _bundle.Coef[kv.Key] : 0.0 }).ToList();
+        var cb = pairs.OrderByDescending(p => p.weight).Take(n).Select(p => new TermWeight(p.term, Math.Round(p.weight, 6))).ToList();
+        var ncb = pairs.OrderBy(p => p.weight).Take(n).Select(p => new TermWeight(p.term, Math.Round(p.weight, 6))).ToList();
+        return (cb, ncb);
     }
 }

@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 .venv/
@@ -20,3 +20,13 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# Project runtime files
+backend/app.db
+*.tsbuildinfo

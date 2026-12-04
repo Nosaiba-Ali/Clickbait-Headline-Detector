@@ -3,7 +3,13 @@
 namespace ClickbaitBackend.Models;
 
 public record PredictRequest(
-    [property: JsonPropertyName("headline")] string? Headline
+    [property: JsonPropertyName("headline")] string? Headline,
+    [property: JsonPropertyName("save")] bool Save = true
+);
+
+public record TermWeight(
+    [property: JsonPropertyName("term")] string Term,
+    [property: JsonPropertyName("weight")] double Weight
 );
 
 public record KeywordAttribution(
@@ -12,14 +18,52 @@ public record KeywordAttribution(
     [property: JsonPropertyName("weight")] double? Weight
 );
 
-public record PredictResponse(
+public record PredictionResult(
+    [property: JsonPropertyName("id")] long? Id,
+    [property: JsonPropertyName("headline")] string Headline,
     [property: JsonPropertyName("prediction")] int Prediction,
     [property: JsonPropertyName("label")] string Label,
-    [property: JsonPropertyName("model")] string Model,
-    [property: JsonPropertyName("confidence")] double? Confidence,
-    [property: JsonPropertyName("keywords")] List<KeywordAttribution> Keywords,
+    [property: JsonPropertyName("score")] double Score,
+    [property: JsonPropertyName("confidence")] double Confidence,
+    [property: JsonPropertyName("top_terms")] List<TermWeight> TopTerms,
+    [property: JsonPropertyName("model_name")] string ModelName,
+    [property: JsonPropertyName("created_at")] string CreatedAt,
+    [property: JsonPropertyName("keywords")] List<KeywordAttribution>? Keywords = null,
+    [property: JsonPropertyName("language")] string Language = "en"
+);
+
+public record HistoryItem(
+    [property: JsonPropertyName("id")] long Id,
     [property: JsonPropertyName("headline")] string Headline,
-    [property: JsonPropertyName("language")] string Language
+    [property: JsonPropertyName("prediction")] int Prediction,
+    [property: JsonPropertyName("label")] string Label,
+    [property: JsonPropertyName("score")] double Score,
+    [property: JsonPropertyName("model_name")] string ModelName,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("created_at")] string CreatedAt
+);
+
+public record HistoryPage(
+    [property: JsonPropertyName("items")] List<HistoryItem> Items,
+    [property: JsonPropertyName("total")] int Total,
+    [property: JsonPropertyName("page")] int Page,
+    [property: JsonPropertyName("page_size")] int PageSize,
+    [property: JsonPropertyName("pages")] int Pages
+);
+
+public record StatisticsResponse(
+    [property: JsonPropertyName("total")] int Total,
+    [property: JsonPropertyName("clickbait")] int Clickbait,
+    [property: JsonPropertyName("non_clickbait")] int NonClickbait,
+    [property: JsonPropertyName("clickbait_rate")] double? ClickbaitRate,
+    [property: JsonPropertyName("daily")] List<DailyStat> Daily,
+    [property: JsonPropertyName("recent")] List<HistoryItem> Recent
+);
+
+public record DailyStat(
+    [property: JsonPropertyName("date")] string Date,
+    [property: JsonPropertyName("clickbait")] int Clickbait,
+    [property: JsonPropertyName("non_clickbait")] int NonClickbait
 );
 
 public class ModelBundle
